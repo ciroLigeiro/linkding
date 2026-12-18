@@ -110,7 +110,9 @@ pipeline {
             }
         }
         stage('Build application image') {
-            steps { sh 'docker build -f docker/default.Dockerfile --target linkding -t "$APP_IMAGE" .' }
+            steps {
+                sh 'docker buildx build --load -f docker/default.Dockerfile --target linkding -t "$APP_IMAGE" .'
+            }
         }
         stage('Image scan - Trivy') {
             steps {
