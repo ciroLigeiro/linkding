@@ -114,6 +114,51 @@ pipeline {
             }
         }
     }
+    stage('DAST - ZAP Baseline') {
+        steps {
+            catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                sh '''
+                    mkdir -p reports/zap
+                    cp ci/zap-rules.tsv reports/zap/zap-rules.tsv
+                '''
+
+                script {
+                    int status = sh(
+                        returnStatus: true,
+                        script: '''
+                            docker run --rm \
+                                --network "$LAB_NETWORK" \
+                                -v "$WORKSPACE/reports/zap:/zap/wrk:rw" \
+                                ghcr.io/zaproxy/zaproxy:stable \
+                                zap-baseline.py \
+                                -t "http://$APP_CONTAINER:9090" \
+                                -m 1 \
+                                -c zap-rules.tsv \
+                                -r zap.html \
+                                -J zap.json
+                        '''
+                    )
+
+                    if (status > 2 || status < 0) {
+                        error("ZAP execution failed: ${status}")
+                    }
+
+                    sh '''
+                        test -s reports/zap/zap.json
+                        test -s reports/zap/zap.html
+                    '''
+
+                    if (status == 1) {
+                        error('ZAP security gate failed')
+                    }
+
+                    if (status == 2) {
+                        unstable('ZAP reported security warnings')
+                    }
+                }
+            }
+        }
+    }
     post {
         always {
             sh 'docker logs "$APP_CONTAINER" 2>/dev/null || true'
