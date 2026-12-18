@@ -204,3 +204,6 @@ typings/
 
 # DevSecOps pipeline
 reports/
+
+# Temporary Docker image archive
+app-image.tar

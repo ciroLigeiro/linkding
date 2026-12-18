@@ -67,15 +67,29 @@ pipeline {
         }
         stage('Image scan - Trivy') {
             steps {
-                sh 'docker save "$APP_IMAGE" -o app-image.tar'
-                sh '''
-                    docker run --rm -v "$WORKSPACE:/src" -w /src \
-                        aquasec/trivy:0.58.2 image --input app-image.tar \
-                        --scanners vuln --exit-code 0
-                '''
+                catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                    sh '''
+                        mkdir -p reports
+
+                        docker save "$APP_IMAGE" -o app-image.tar
+
+                        docker run --rm \
+                            -v "$WORKSPACE:/src:ro" \
+                            -w /src \
+                            "$TRIVY_IMAGE" image \
+                            --input app-image.tar \
+                            --scanners vuln \
+                            --severity CRITICAL \
+                            --format json \
+                            --exit-code 1 \
+                            > reports/trivy-image.json
+                    '''
+                }
             }
             post {
-                always { sh 'rm -f app-image.tar' }
+                always {
+                    sh 'rm -f app-image.tar'
+                }
             }
         }
         stage('Start application') {
