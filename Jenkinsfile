@@ -16,6 +16,7 @@ pipeline {
         stage('Checkout') {
             steps {
                 checkout scm
+                sh 'rm -rf reports && mkdir -p reports'
                 sh 'git rev-parse HEAD'
             }
         }
@@ -211,6 +212,8 @@ pipeline {
             sh 'docker rm -f "$APP_CONTAINER" 2>/dev/null || true'
             sh 'docker network rm "$LAB_NETWORK" 2>/dev/null || true'
             sh 'docker image rm "$APP_IMAGE" 2>/dev/null || true'
+            archiveArtifacts artifacts: 'reports/**/*',
+                 allowEmptyArchive: true
         }
     }
 }
