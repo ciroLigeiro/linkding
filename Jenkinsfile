@@ -10,6 +10,7 @@ pipeline {
         APP_IMAGE = "linkding-app:${BUILD_NUMBER}"
         APP_CONTAINER = "linkding-app-${BUILD_NUMBER}"
         LAB_NETWORK = "linkding-net-${BUILD_NUMBER}"
+        TRIVY_IMAGE = 'aquasec/trivy:0.77.0'
     }
     stages {
         stage('Checkout') {
@@ -23,10 +24,20 @@ pipeline {
         }
         stage('SCA - Trivy') {
             steps {
-                sh '''
-                    docker run --rm -v "$WORKSPACE:/src" -w /src \
-                        aquasec/trivy:0.58.2 fs --scanners vuln --exit-code 0 .
-                '''
+                catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                    sh '''
+                        mkdir -p reports
+                        docker run --rm \
+                            -v "$WORKSPACE:/src:ro" \
+                            -w /src \
+                            "$TRIVY_IMAGE" fs \
+                            --scanners vuln \
+                            --severity HIGH,CRITICAL \
+                            --format json \
+                            --exit-code 1 . \
+                            > reports/trivy-sca.json
+                    '''
+                }
             }
         }
         stage('SAST - Bandit') {
