@@ -80,12 +80,13 @@ pipeline {
 
                         docker run --rm \
                             -v "$WORKSPACE:/src:ro" \
+                            -v "$WORKSPACE/reports:/reports" \
                             linkding-bandit:local \
                             -r bookmarks \
                             -x bookmarks/tests,bookmarks/tests_e2e \
                             -lll -ii \
                             -f json \
-                            > reports/bandit.json
+                            -o /reports/bandit.json
                     '''
                 }
             }
