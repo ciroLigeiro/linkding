@@ -117,9 +117,7 @@ pipeline {
                 catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
                     sh '''
                         mkdir -p reports
-
                         docker save "$APP_IMAGE" -o app-image.tar
-
                         docker run --rm \
                             -v "$WORKSPACE:/src:ro" \
                             -w /src \
