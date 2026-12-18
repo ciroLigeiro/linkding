@@ -62,6 +62,25 @@ pipeline {
                 }
             }
         }
+        stage('Configuration and Secret Scan - Trivy') {
+            steps {
+                catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                    sh '''
+                        mkdir -p reports
+
+                        docker run --rm \
+                            -v "$WORKSPACE:/src:ro" \
+                            -w /src \
+                            "$TRIVY_IMAGE" fs \
+                            --scanners misconfig,secret \
+                            --severity HIGH,CRITICAL \
+                            --format json \
+                            --exit-code 1 . \
+                            > reports/trivy-config.json
+                    '''
+                }
+            }
+        }
         stage('Build application image') {
             steps { sh 'docker build -f docker/default.Dockerfile --target linkding -t "$APP_IMAGE" .' }
         }
