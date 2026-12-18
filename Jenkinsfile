@@ -22,6 +22,33 @@ pipeline {
         stage('Verify Docker') {
             steps { sh 'docker version' }
         }
+        stage('Automated Tests - Pytest') {
+            steps {
+                catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                    sh '''
+                        mkdir -p reports
+
+                        docker build \
+                            -f ci/Dockerfile.tests \
+                            -t linkding-tests:local .
+
+                        docker run --rm \
+                            -v "$WORKSPACE:/src:ro" \
+                            -v "$WORKSPACE/reports:/reports" \
+                            linkding-tests:local \
+                            sh -c '
+                                set -e
+                                cp -a /src/. /app/
+                                npm ci
+                                uv sync --locked
+                                mkdir -p data
+                                uv run pytest -n 2 \
+                                    --junitxml=/reports/pytest.xml
+                            '
+                    '''
+                }
+            }
+        }
         stage('SCA - Trivy') {
             steps {
                 catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
