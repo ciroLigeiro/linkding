@@ -42,11 +42,24 @@ pipeline {
         }
         stage('SAST - Bandit') {
             steps {
-                sh 'docker build -f ci/Dockerfile.bandit -t linkding-bandit:local .'
-                sh '''
-                    docker run --rm -v "$WORKSPACE:/src" \
-                        linkding-bandit:local -r bookmarks --exit-zero
-                '''
+                catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                    sh '''
+                        mkdir -p reports
+
+                        docker build \
+                            -f ci/Dockerfile.bandit \
+                            -t linkding-bandit:local .
+
+                        docker run --rm \
+                            -v "$WORKSPACE:/src:ro" \
+                            linkding-bandit:local \
+                            -r bookmarks \
+                            -x bookmarks/tests,bookmarks/tests_e2e \
+                            -lll -ii \
+                            -f json \
+                            > reports/bandit.json
+                    '''
+                }
             }
         }
         stage('Build application image') {
