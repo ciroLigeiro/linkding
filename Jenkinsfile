@@ -24,5 +24,14 @@ pipeline {
                 '''
             }
         }
+        stage('SAST - Bandit') {
+            steps {
+                sh 'docker build -f ci/Dockerfile.bandit -t linkding-bandit:local .'
+                sh '''
+                    docker run --rm -v "$WORKSPACE:/src" \
+                        linkding-bandit:local -r bookmarks --exit-zero
+                '''
+            }
+        }
     }
 }
